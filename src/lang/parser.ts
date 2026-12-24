@@ -176,7 +176,7 @@ class Parser {
         const type = this.valueType();
         const token = this.name();
         if (this.is("[")) this.fail("diziler fonksiyona verilemez; genel (global) dizi kullan");
-        this.declare(token);
+        this.addLocal(token);
         params.push({ type, name: token.text, at: token });
       } while (this.accept(","));
     }
@@ -188,7 +188,7 @@ class Parser {
     return { at: name, returns, name: name.text, params, body, end: this.tokens[this.pos - 1] };
   }
 
-  private declare(token: Token): void {
+  private addLocal(token: Token): void {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope.has(token.text)) this.fail(`"${token.text}" adı bu blokta daha önce tanımlanmış`, token);
     scope.add(token.text);
@@ -252,7 +252,7 @@ class Parser {
     const name = this.name();
     if (this.is("[")) this.fail("diziler yalnız genel (global) olabilir; fonksiyonun dışına taşı");
     const value = this.accept("=") ? this.expression() : null;
-    this.declare(name);
+    this.addLocal(name);
     return this.end({ kind: "local", at: name, type, name: name.text, value });
   }
 
