@@ -346,7 +346,10 @@ int main() {
   while (1) {
     int started = play();
     if (auto) {
-      if (started) auto = 0;
+      if (started) {
+        SCORE = 0;                // önce bilgisayarın puanı silinir
+        auto = 0;
+      }
       else melt();
       continue;
     }

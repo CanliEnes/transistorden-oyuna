@@ -195,3 +195,16 @@ test("the demo program runs on gates", () => {
     bits = Array.from({ length: 32 }, (_, x) => at(x - 1) ^ (at(x) | at(x + 1))).reduce((n, b) => (n << 1) | b, 0);
   }
 });
+
+test("points of the opening screen never count for the person who takes over", () => {
+  const game = new Console(program, (m) => new Emulator(m));
+  while (game.machine.score === 0) game.frame();
+  game.machine.keys = KEY.action;
+  game.machine.frameDone = false;
+  // Looked at after every instruction, because the page may look in the middle of a frame.
+  while (!game.machine.frameDone) {
+    game.cpu.step();
+    if (game.int("auto") === 0) expect(game.machine.score).toBe(0);
+  }
+  expect(game.int("auto")).toBe(0);
+});
