@@ -74,7 +74,7 @@ select option { background: #1c143c; }
 #depth button[aria-current="true"] { color: var(--ink); font-weight: 600; }
 #depth i { position: absolute; right: 0; width: 11px; height: 11px; margin-top: -5.5px; background: var(--one); border-radius: 50%; }
 
-#caption { position: fixed; left: var(--edge); bottom: var(--edge); width: min(400px, calc(100vw - 2 * var(--edge) - 170px)); pointer-events: none; text-shadow: 0 0 10px var(--wafer), 0 0 10px var(--wafer), 0 0 3px var(--wafer); }
+#caption { position: fixed; left: var(--edge); bottom: var(--edge); width: min(400px, 50vw - min(240px, 18vw) - var(--edge) - 16px); pointer-events: none; text-shadow: 0 0 10px var(--wafer), 0 0 10px var(--wafer), 0 0 3px var(--wafer); }
 #caption h2 { margin: 0 0 4px; font-size: clamp(30px, 4vw, 46px); line-height: 1; font-weight: 600; font-stretch: 78%; }
 #caption p { margin: 0; }
 
@@ -113,6 +113,7 @@ body[data-layer="game"] #caption { max-width: calc(50vw - 41vh - var(--edge)); }
   body[data-layer="game"] #now dd { font-size: 24px; margin: 0 10px 0 0; }
 }
 @media (max-width: 1080px) {
+  #caption { width: min(400px, calc(100vw - 2 * var(--edge) - 170px)); }
   #now { left: var(--edge); transform: none; bottom: calc(var(--edge) + 150px); width: min(420px, calc(100vw - 2 * var(--edge) - 150px)); }
 }
 @media (max-width: 700px) {
