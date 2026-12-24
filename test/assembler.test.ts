@@ -51,5 +51,8 @@ test("mistakes are reported in Turkish with their line", () => {
   expect(() => asm("addi a0, a1, 5000")).toThrow("12 bite sığmıyor");
   expect(() => asm("j nowhere")).toThrow('tanımsız ad: "nowhere"');
   expect(() => asm("add a0, a1")).toThrow("3 işlenen ister, 2 verilmiş");
+  expect(() => asm("mv a0, a1, a2")).toThrow("2 işlenen ister, 3 verilmiş");
+  expect(() => asm("j")).toThrow("1 işlenen ister, 0 verilmiş");
+  expect(() => asm("li a0, 0x100000001")).toThrow("32 bite sığmıyor");
   expect(() => asm("lw a0, 4(q9)")).toThrow('bilinmeyen yazmaç: "q9"');
 });

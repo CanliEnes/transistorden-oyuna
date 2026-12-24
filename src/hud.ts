@@ -39,6 +39,7 @@ export class Hud {
   private readonly mini: ImageData;
   private readonly palette: readonly (readonly number[])[];
   private layer = "";
+  private marked = "";
   private nowKey = "";
   private best = 0;
   private title = "Yılan";
@@ -99,8 +100,11 @@ export class Hud {
       document.body.dataset.layer = layer;
       element("layer").textContent = layer === "aside" ? "Bütün katmanlar" : layer === "game" ? this.title : stop.name;
       element("about").textContent = layer === "game" ? this.hint : this.about[layer];
-      for (const [id, b] of this.buttons) b.setAttribute("aria-current", String(id === stop.id));
       element("monitor").hidden = layer === "game" || layer === "aside";
+    }
+    if (stop.id !== this.marked) {
+      this.marked = stop.id;
+      for (const [id, b] of this.buttons) b.setAttribute("aria-current", String(id === stop.id));
     }
     element("rate").textContent = this.engine.paused ? "zaman durdu" : info.realTime ? "gerçek zamanlı" : `saniyede ${info.rate < 10 ? number.format(info.rate) : whole.format(info.rate)} komut`;
     this.now(info, stop.id);
@@ -214,7 +218,8 @@ export class Hud {
       const p = project(dx, dy);
       if (span.textContent !== text) span.textContent = text;
       span.classList.toggle("one", one);
-      span.style.transform = `translate(${p.x}px, ${p.y}px) translate(${shift * 100}%, -50%)`;
+      // Kept inside the window, also on narrow screens.
+      span.style.transform = `translate(clamp(4px, ${p.x}px + ${shift * 100}%, 100vw - 100% - 4px), calc(${p.y}px - 50%))`;
     });
   }
 }

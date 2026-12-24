@@ -61,7 +61,7 @@ export function tokenize(source: string): Token[] {
       tokens.push({ kind: KEYWORDS.has(m[0]) ? "keyword" : "name", text: m[0], value: 0, ...at });
     } else if ((m = match(NUMBER))) {
       const value = Number(m[0]);
-      if (Number.isNaN(value)) fail(`geçersiz sayı: "${m[0]}"`);
+      if (!/^(?:0x[\da-f]+|0b[01]+|\d+)$/i.test(m[0])) fail(`geçersiz sayı: "${m[0]}"`);
       if (value > 0xffffffff) fail(`${m[0]} sayısı 32 bite sığmıyor`);
       tokens.push({ kind: "number", text: m[0], value: value | 0, ...at });
     } else if ((m = match(CHARACTER))) {

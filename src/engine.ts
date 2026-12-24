@@ -41,7 +41,7 @@ export class Engine {
 
   load(program: Program): void {
     this.computer = new Computer(this.netlist, program, seed());
-    this.budget = this.costSoFar = this.cycleTime = 0;
+    this.budget = this.costSoFar = this.cycleTime = this.singleSteps = 0;
     this.slow = false;
   }
 
@@ -66,6 +66,7 @@ export class Engine {
     if (this.paused || rate < WAVE_BELOW) this.crawl(dt, rate);
     else {
       this.slow = false;
+      this.singleSteps = 0;
       this.rush(dt, rate);
       if (needNets) {
         this.computer.cpu.settle();

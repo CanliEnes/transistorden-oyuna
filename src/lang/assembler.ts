@@ -31,6 +31,9 @@ const SHORT: Readonly<Record<string, (a: readonly string[]) => string>> = {
   ret: () => "jalr zero, 0(ra)",
 };
 
+const NO_ARGS: ReadonlySet<string> = new Set(["nop", "ret"]);
+const ONE_ARG: ReadonlySet<string> = new Set(["j", "call"]);
+
 /** Splits a constant so that (upper << 12) + lower gives it back; lower is a signed 12-bit value. */
 export function splitConstant(value: number): { upper: number; lower: number } {
   const lower = (value << 20) >> 20;
@@ -55,15 +58,18 @@ export function assemble(lines: readonly AsmLine[], external: (codeSize: number)
     }
     if (!rest) continue;
     const { name, args } = split(rest);
+    const short = Object.hasOwn(SHORT, name);
+    if (short || name === "li" || name === "la") checkCount(name, args, NO_ARGS.has(name) ? 0 : ONE_ARG.has(name) ? 1 : 2, line);
     if (name === "li") {
       const value = number(args[1], line);
+      if (value < -(2 ** 31) || value >= 2 ** 32) throw new CompileError(`${args[1]} sayısı 32 bite sığmıyor`, line);
       const { upper, lower } = splitConstant(value);
       if (upper) code.push({ text: `lui ${args[0]}, ${upper}`, line });
       if (lower || !upper) code.push({ text: `addi ${args[0]}, ${upper ? args[0] : "zero"}, ${lower}`, line });
     } else if (name === "la") {
       code.push({ text: `lui ${args[0]}, %hi(${args[1]})`, line }, { text: `addi ${args[0]}, ${args[0]}, %lo(${args[1]})`, line });
     } else {
-      code.push({ text: Object.hasOwn(SHORT, name) ? SHORT[name](args) : rest, line });
+      code.push({ text: short ? SHORT[name](args) : rest, line });
     }
   }
   for (const [name, addr] of external(code.length * 4)) {
@@ -74,6 +80,10 @@ export function assemble(lines: readonly AsmLine[], external: (codeSize: number)
   // Pass 2: encode.
   const words = code.map(({ text, line }, i) => ({ word: encode(text, i * 4, line, symbols), line }));
   return { words, symbols };
+}
+
+function checkCount(name: string, args: readonly string[], expected: number, line: number): void {
+  if (args.length !== expected) throw new CompileError(`"${name}" komutu ${expected} işlenen ister, ${args.length} verilmiş`, line);
 }
 
 function split(text: string): { name: string; args: string[] } {
@@ -92,7 +102,7 @@ function encode(text: string, pc: number, line: number, symbols: ReadonlyMap<str
   const o: Operation | undefined = BY_NAME.get(name);
   if (!o) throw new CompileError(`bilinmeyen komut: "${name}"`, line);
   const expected = { reg: 3, imm: 3, shift: 3, load: 2, store: 2, branch: 3, upper: 2, jump: 2, none: 0 }[o.format];
-  if (args.length !== expected) throw new CompileError(`"${name}" komutu ${expected} işlenen ister, ${args.length} verilmiş`, line);
+  checkCount(name, args, expected, line);
 
   const reg = (s: string): number => {
     const r = REGISTERS.get(s);

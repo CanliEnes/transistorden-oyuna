@@ -48,7 +48,12 @@ export class Input {
       e.preventDefault();
     });
     addEventListener("keyup", (e) => this.held.delete(e.code));
-    addEventListener("blur", () => this.held.clear());
+    addEventListener("blur", () => {
+      this.held.clear();
+      this.pointers.clear();
+      this.swipe = null;
+      this.pinch = 0;
+    });
 
     stage.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -58,6 +63,7 @@ export class Input {
     }, { passive: false });
 
     stage.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       stage.focus({ preventScroll: true });
       stage.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -74,6 +80,7 @@ export class Input {
       const dx = e.clientX - last.x;
       const dy = e.clientY - last.y;
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pointers.size > 2) return;
       if (this.pointers.size === 2) {
         const now = this.spread();
         const [p, q] = [...this.pointers.values()];
@@ -94,12 +101,15 @@ export class Input {
     });
     const release = (e: PointerEvent): void => {
       if (this.swipe && !this.swipe.moved && e.type === "pointerup" && actions.playing()) this.tapped |= 16;
-      this.pointers.delete(e.pointerId);
-      this.swipe = null;
+      if (!this.pointers.delete(e.pointerId)) return;
+      // A finger that stays down after a pinch can steer, but lifting it is not a tap.
+      const [rest] = this.pointers.values();
+      this.swipe = this.pointers.size === 1 ? { ...rest, moved: true } : null;
       this.pinch = 0;
     };
     stage.addEventListener("pointerup", release);
     stage.addEventListener("pointercancel", release);
+    stage.addEventListener("lostpointercapture", release);
     stage.addEventListener("pointerleave", () => actions.hover(null));
   }
 

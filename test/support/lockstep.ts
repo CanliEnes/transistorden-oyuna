@@ -38,3 +38,15 @@ export function compareStep(reference: Cpu, tested: Cpu, busA: SpyBus, busB: Spy
   const b = busB.log.join("; ");
   return a === b ? null : `bus "${a}" != "${b}" ${where}`;
 }
+
+/** 16 KB of memory that starts with a program and repeats over the whole address range. */
+export function memoryWith(words: Int32Array): Bus {
+  const mem = new Int32Array(4096);
+  mem.set(words);
+  return {
+    readWord: (addr) => mem[(addr >>> 2) & 4095],
+    writeWord: (addr, value, mask) => {
+      for (let i = 0; i < 4; i++) if (mask & (1 << i)) mem[(addr >>> 2) & 4095] = (mem[(addr >>> 2) & 4095] & ~(0xff << (8 * i))) | (value & (0xff << (8 * i)));
+    },
+  };
+}

@@ -214,10 +214,10 @@ class Parser {
     if (this.accept(";")) return { kind: "block", at, body: [] };
     if (this.accept("if")) {
       const test = this.condition();
-      const yes = this.statement();
-      return { kind: "if", at, test, yes, no: this.accept("else") ? this.statement() : null };
+      const yes = this.branchBody();
+      return { kind: "if", at, test, yes, no: this.accept("else") ? this.branchBody() : null };
     }
-    if (this.accept("while")) return { kind: "loop", at, start: null, test: this.condition(), step: null, body: this.statement() };
+    if (this.accept("while")) return { kind: "loop", at, start: null, test: this.condition(), step: null, body: this.branchBody() };
     if (this.accept("for")) {
       this.expect("(");
       this.scopes.push(new Set());
@@ -226,7 +226,7 @@ class Parser {
       this.expect(";");
       const step = this.is(")") ? null : this.expression();
       this.expect(")");
-      const loop: Stmt = { kind: "loop", at, start, test, step, body: this.statement() };
+      const loop: Stmt = { kind: "loop", at, start, test, step, body: this.branchBody() };
       this.scopes.pop();
       return loop;
     }
@@ -234,6 +234,14 @@ class Parser {
     if (this.accept("continue")) return this.end({ kind: "continue", at });
     if (this.accept("return")) return this.end({ kind: "return", at, value: this.is(";") ? null : this.expression() });
     return this.simple();
+  }
+
+  /** The statement after if, else, while or for. A variable declared there lives only there, with or without braces. */
+  private branchBody(): Stmt {
+    this.scopes.push(new Set());
+    const s = this.statement();
+    this.scopes.pop();
+    return s.kind === "local" ? { kind: "block", at: s.at, body: [s] } : s;
   }
 
   private condition(): Expr {

@@ -8,7 +8,7 @@ function find(word: number): Operation | undefined {
     if (o.opcode !== opcode) return false;
     switch (o.format) {
       case "upper": case "jump": return true;
-      case "none": return opcode === 0x0f || word >>> 20 === o.f7;
+      case "none": return opcode === 0x0f ? f3 === 0 : word === (opcode | (o.f7 << 20));
       case "reg": case "shift": return o.f3 === f3 && o.f7 === f7;
       default: return o.f3 === f3;
     }

@@ -63,6 +63,23 @@ test("char is an unsigned byte everywhere", () => {
     }`)).toEqual([44, 0, 255, 1, 255, 0, 254, 1, 4, 255, 0]);
 });
 
+test("char stays a byte when all registers are taken and it lives on the stack", () => {
+  const names = Array.from({ length: 13 }, (_, i) => `v${i}`);
+  expect(run(`
+    int id(int x) { return x; }
+    int main() {
+      ${names.map((v, i) => `int ${v} = id(${i});`).join("\n")}
+      char c = 300;
+      out = id(0) + c;
+      c = 0;
+      c--;
+      out = id(0) + c;
+      c += 2;
+      out = id(0) + c;
+      out = ${names.join(" + ")};
+    }`)).toEqual([44, 255, 1, 78]);
+});
+
 test("&& and || stop early, ++ gives the right value", () => {
   expect(run(`
     int n;
@@ -185,6 +202,10 @@ test("errors are Turkish and point to the place", () => {
     ["int big[4000]; int main() { }", "bayt yer istiyor"],
     ["/* açık", "kapatılmamış açıklama"],
     ["int main() { return 99999999999; }", "32 bite sığmıyor"],
+    ["int main() { return 1e3; }", 'geçersiz sayı: "1e3"'],
+    ["int __gp = 42; int main() { }", '"__gp" adı derleyiciye ayrılmış'],
+    ["int a[1100]; int main() { }", "genel değişkenler 4400 bayt tutuyor"],
+    ["int main() { if (1) int x = 1; return x; }", '"x" tanımlanmamış'],
   ];
   for (const [source, message] of wrong) expect(() => compile(source), source).toThrow(message);
 });

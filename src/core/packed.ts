@@ -39,7 +39,10 @@ export function pack(net: GroupedNetlist, lateInputs: readonly number[]): Packed
     }
     wordCount += (nets.length + 31) >> 5;
   };
-  place(net.inputNets);
+  // Late inputs get words of their own, so no early input is mistaken for a late one.
+  const lateSet = new Set(lateInputs);
+  place([...net.inputNets].filter((n) => !lateSet.has(n)));
+  place(lateInputs);
   place(net.dffQ);
   const firstGroupWord = wordCount;
   for (let g = 0; g < gates; g++) {

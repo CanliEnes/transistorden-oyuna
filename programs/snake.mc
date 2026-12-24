@@ -207,6 +207,7 @@ void turn() {
 }
 
 int isFree(int x, int y) {
+  if (bonusTime && x == bonusX && y == bonusY) return 1;
   int c = cell(x, y);
   return c == EMPTY || c >= FOOD && c <= BONUS;
 }
@@ -247,10 +248,8 @@ int move() {
   int y = bodyY[head] + stepY[direction];
 
   // Önce kuyruğu çek: baş, kuyruğun boşalttığı yere girebilir.
-  if (grow) {
-    grow--;
-    length++;
-  } else {
+  // Büyürken kuyruk yerinde kalır.
+  if (grow == 0) {
     int tail = (head - length + 1) & (LONGEST - 1);
     plot(bodyX[tail], bodyY[tail], EMPTY);
   }
@@ -258,6 +257,10 @@ int move() {
   int hit = cell(x, y);
   if (bonusTime && x == bonusX && y == bonusY) hit = BONUS;
   if (hit != EMPTY && hit != FOOD && hit != BONUS) return 0;
+  if (grow) {
+    grow--;
+    length++;
+  }
 
   plot(bodyX[head], bodyY[head], BODY + (head & 1));
   head = (head + 1) & (LONGEST - 1);
@@ -308,10 +311,11 @@ void melt() {
 
 // Yeni oyuna basılınca 1, kimse basmazsa bir süre sonra 0 döndürür.
 int waitForPlayer(int frames) {
-  oldKeys = KEYS;
+  int before = KEYS;              // basılı kalmış tuş sayılmaz
   while (frames > 0) {
-    readKeys();
-    if (oldKeys & 16) return 1;
+    int keys = KEYS;
+    if (keys & ~before & 16) return 1;
+    before = keys;
     endFrame();
     frames--;
   }

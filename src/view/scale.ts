@@ -21,7 +21,7 @@ export const STOPS: readonly Stop[] = [
 ];
 
 export const HIGHEST = 2500;
-export const LOWEST = 1.1;
+export const LOWEST = 1.7;
 
 /** Which layer the camera is in at a given height. */
 export function stopAt(height: number): Stop {

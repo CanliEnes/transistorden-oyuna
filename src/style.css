@@ -119,9 +119,13 @@ body[data-layer="game"] #caption { max-width: calc(50vw - 41vh - var(--edge)); }
   header { padding-bottom: 0; }
   h1 { font-size: 17px; }
   #controls { justify-content: flex-start; }
-  #step, #controls label { display: none; }
+  #step { display: none; }
   #rate { min-width: 8em; }
+  /* No room for all names beside the picture: they stand below the game, and deeper down only the current one stays. */
   #depth { width: 110px; height: 34vh; }
+  body[data-layer="game"] #depth { top: auto; bottom: calc(var(--edge) + 10px); height: 25vh; transform: none; }
+  body:not([data-layer="game"]) #depth button:not([aria-current="true"]) { font-size: 0; min-width: 44px; }
+  body[data-layer="game"] #now { top: 142px; }
   #caption { width: calc(100vw - 2 * var(--edge) - 116px); font-size: 14px; }
   #monitor, #mini { width: 96px; }
   #mini { height: 96px; }

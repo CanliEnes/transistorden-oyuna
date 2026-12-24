@@ -494,7 +494,7 @@ class FunctionGenerator {
   private place(e: Expr): Place {
     if (e.kind === "name") {
       const local = this.lookup(e.name);
-      if (local) return { type: "int", operand: this.slot(local.slot), base: "sp" };
+      if (local) return { type: local.type, operand: this.slot(local.slot), base: "sp" };
       const g = this.global(e.name, e.at);
       if (g.length !== null) this.fail(`"${e.name}" bir dizi; elemanına ${e.name}[i] ile ulaşılır`, e.at);
       if (g.address === null) return { type: g.type, operand: `%gp(${g.name})(gp)`, base: "gp" };

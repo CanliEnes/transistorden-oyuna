@@ -114,6 +114,7 @@ function start(): void {
   const favouriteAt: Point = { x: chip.plan.gateX[favourite] + 0.5, y: chip.plan.gateY[favourite] + 0.44 };
 
   const hud = new Hud(engine, netlist, (height) => {
+    intro = false;
     dive.wantAside = false;
     showAside();
     dive.flyTo(height);
@@ -337,7 +338,8 @@ function start(): void {
     dive.update(dt, focus, { x: chip.plan.width / 2 + 10, y: chip.plan.height / 2 + 10 });
 
     const natural = dive.aside > 0.5 ? 1e6 : speedAt(dive.height);
-    const rate = factor === 1 ? natural : Math.min(natural, 20_000) * factor;
+    // Slowing down starts near what the game really needs; faster than real time does not exist.
+    const rate = factor < 1 ? Math.min(natural, 20_000) * factor : Math.min(natural * factor, 1e6);
     const alphas = dive.alphas;
     engine.advance(dt, rate, alphas.chip > 0.005);
     speaker.play(engine.slow ? 0 : engine.computer.machine.tone);
