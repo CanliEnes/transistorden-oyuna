@@ -1,0 +1,133 @@
+:root {
+  --wafer: #150f2e;
+  --panel: rgb(28 20 60 / 0.82);
+  --line: #463a78;
+  --ink: #f1ecff;
+  --quiet: #b3a8d9;
+  --one: #ffd23f;
+  --face: Bahnschrift, "DIN Alternate", "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --code: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  --edge: clamp(12px, 2vw, 28px);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: var(--wafer);
+  color: var(--ink);
+  font: 400 16px/1.45 var(--face);
+  overscroll-behavior: none;
+}
+[hidden] { display: none !important; }
+
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+:focus-visible { outline: 2px solid var(--one); outline-offset: 2px; }
+
+/* Shade under the texts at the edges, so they stay readable on top of a busy picture */
+#stage + header::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(to left, rgb(21 15 46 / 0.9), transparent 230px),
+    linear-gradient(to bottom, rgb(21 15 46 / 0.8), transparent 110px),
+    radial-gradient(ellipse 620px 260px at 0 100%, rgb(21 15 46 / 0.95), rgb(21 15 46 / 0.7) 50%, transparent);
+}
+body[data-layer="game"] header::before { opacity: 0; }
+header {
+  position: fixed; inset: 0 0 auto 0; padding: var(--edge);
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap;
+  pointer-events: none;
+}
+h1 { margin: 0; font-size: 20px; line-height: 32px; font-weight: 600; font-stretch: 85%; }
+#controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; pointer-events: auto; }
+
+button, select {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+  min-height: 32px; padding: 0 11px; cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--quiet); }
+button[aria-pressed="true"] { background: var(--ink); color: var(--wafer); border-color: var(--ink); }
+select option { background: #1c143c; }
+#controls label { font-size: 14px; color: var(--quiet); }
+#controls select { margin-left: 4px; }
+#speed { display: inline-flex; align-items: center; }
+#speed button { width: 32px; padding: 0; font-size: 18px; }
+#speed button:first-child { border-radius: 4px 0 0 4px; }
+#speed button:last-child { border-radius: 0 4px 4px 0; }
+#rate {
+  font-size: 14px; min-width: 9.5em; height: 32px; line-height: 30px; text-align: center; font-variant-numeric: tabular-nums;
+  background: var(--panel); border-block: 1px solid var(--line);
+}
+
+/* The depth scale: a ruler, because depth here is a real, continuous quantity */
+#depth { position: fixed; right: var(--edge); top: 50%; height: min(46vh, 420px); transform: translateY(-50%); width: 150px; pointer-events: none; }
+#depth::before { content: ""; position: absolute; right: 5px; top: 0; bottom: 0; width: 1px; background: var(--quiet); opacity: 0.6; }
+#depth button {
+  position: absolute; right: 0; transform: translateY(-50%); pointer-events: auto;
+  background: none; border: 0; padding: 0 20px 0 8px; color: var(--quiet); font-size: 15px; white-space: nowrap;
+  text-shadow: 0 0 6px var(--wafer), 0 0 6px var(--wafer);
+}
+#depth button::after { content: ""; position: absolute; right: 0; top: 50%; width: 11px; height: 1px; background: var(--quiet); }
+#depth button:hover { color: var(--ink); }
+#depth button[aria-current="true"] { color: var(--ink); font-weight: 600; }
+#depth i { position: absolute; right: 0; width: 11px; height: 11px; margin-top: -5.5px; background: var(--one); border-radius: 50%; }
+
+#caption { position: fixed; left: var(--edge); bottom: var(--edge); width: min(400px, calc(100vw - 2 * var(--edge) - 170px)); pointer-events: none; text-shadow: 0 0 10px var(--wafer), 0 0 10px var(--wafer), 0 0 3px var(--wafer); }
+#caption h2 { margin: 0 0 4px; font-size: clamp(30px, 4vw, 46px); line-height: 1; font-weight: 600; font-stretch: 78%; }
+#caption p { margin: 0; }
+
+#now {
+  position: fixed; left: 50%; bottom: var(--edge); transform: translateX(-50%); margin: 0;
+  display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-items: baseline;
+  background: var(--panel); border-radius: 4px; padding: 10px 14px; pointer-events: none;
+  width: min(480px, 36vw); grid-template-columns: max-content minmax(0, 1fr);
+}
+#now dt { color: var(--quiet); font-size: 14px; }
+#now dd { margin: 0; font: 14px/1.5 var(--code); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+#now b { font-weight: 400; }
+
+/* On the game itself the score stands beside the screen, large and without a box */
+body[data-layer="game"] #now { left: var(--edge); top: 24vh; bottom: auto; transform: none; background: none; padding: 0; width: auto; display: block; }
+body[data-layer="game"] #now dt { font-size: 16px; }
+body[data-layer="game"] #now dd { font: 600 52px/1 var(--face); font-stretch: 78%; font-variant-numeric: tabular-nums; margin-bottom: 18px; }
+body[data-layer="game"] #caption { max-width: calc(50vw - 41vh - var(--edge)); }
+
+#monitor { position: fixed; right: var(--edge); bottom: var(--edge); width: 132px; pointer-events: none; }
+#mini { width: 132px; height: 132px; image-rendering: pixelated; display: block; border-radius: 4px; background: #221a48; }
+#slow { margin: 6px 0 0; font-size: 14px; line-height: 1.25; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+
+#marks span {
+  position: fixed; left: 0; top: 0; pointer-events: none; font-size: 15px; line-height: 1.2; white-space: nowrap;
+  padding: 2px 7px; border-radius: 3px; background: var(--panel); will-change: transform;
+}
+#marks span.one { background: var(--one); color: #2a1d00; }
+#hover { position: fixed; left: 0; top: 0; pointer-events: none; background: var(--panel); border-radius: 4px; padding: 7px 11px; font-size: 14px; max-width: 280px; }
+#hover strong { display: block; font-weight: 600; font-size: 15px; }
+#trouble { position: fixed; inset: auto var(--edge) 50% var(--edge); margin: auto; max-width: 460px; background: var(--panel); border-radius: 4px; padding: 16px 20px; }
+
+@media (max-aspect-ratio: 13/10) {
+  body[data-layer="game"] #caption { max-width: none; }
+  body[data-layer="game"] #now { top: 118px; display: flex; gap: 8px; align-items: baseline; }
+  body[data-layer="game"] #now dd { font-size: 24px; margin: 0 10px 0 0; }
+}
+@media (max-width: 1080px) {
+  #now { left: var(--edge); transform: none; bottom: calc(var(--edge) + 150px); width: min(420px, calc(100vw - 2 * var(--edge) - 150px)); }
+}
+@media (max-width: 700px) {
+  header { padding-bottom: 0; }
+  h1 { font-size: 17px; }
+  #controls { justify-content: flex-start; }
+  #step, #controls label { display: none; }
+  #rate { min-width: 8em; }
+  #depth { width: 110px; height: 34vh; }
+  #caption { width: calc(100vw - 2 * var(--edge) - 116px); font-size: 14px; }
+  #monitor, #mini { width: 96px; }
+  #mini { height: 96px; }
+  #now { bottom: calc(var(--edge) + 140px); width: calc(100vw - 2 * var(--edge)); }
+}
+@media (max-height: 560px) {
+  #depth { height: 40vh; }
+  #caption p { display: none; }
+}

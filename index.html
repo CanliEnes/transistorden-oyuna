@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Transistörden Oyuna</title>
+    <meta name="description" content="Tarayıcıda oynanan bir yılan oyunu. Yakınlaştıkça kaynak kodu, makine kodu, işlemcisi, NAND kapıları ve transistörleri görünür; hepsi o an gerçekten çalışır." />
+    <meta name="theme-color" content="#150f2e" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23150f2e'/%3E%3Cpath d='M3 4h4a4 4 0 0 1 0 8H3z' fill='%23ffd23f'/%3E%3Ccircle cx='12.6' cy='8' r='1.4' fill='%23ffd23f'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <canvas id="stage" tabindex="0" aria-label="Oyun ve içindeki katmanlar. Yön tuşlarıyla oynanır, tekerlekle yakınlaşılır."></canvas>
+
+    <header>
+      <h1>Transistörden Oyuna</h1>
+      <div id="controls">
+        <button id="pause" type="button" aria-pressed="false" title="Kısayol: P">Duraklat</button>
+        <button id="step" type="button" title="Kısayol: N">Bir komut ilerle</button>
+        <span id="speed">
+          <button id="slower" type="button" aria-label="Zamanı yavaşlat">−</button>
+          <output id="rate"></output>
+          <button id="faster" type="button" aria-label="Zamanı hızlandır">+</button>
+        </span>
+        <button id="aside" type="button" aria-pressed="false" title="Kısayol: K">Yandan bak</button>
+        <button id="sound" type="button" aria-pressed="false">Ses</button>
+        <label>Program
+          <select id="program">
+            <option value="snake">Yılan</option>
+            <option value="demo">Kural 30</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <nav id="depth" aria-label="Derinlik"></nav>
+
+    <section id="caption" aria-live="polite">
+      <h2 id="layer"></h2>
+      <p id="about"></p>
+    </section>
+    <dl id="now" hidden></dl>
+
+    <aside id="monitor" hidden>
+      <canvas id="mini" width="32" height="32"></canvas>
+      <p id="slow"></p>
+    </aside>
+
+    <div id="marks" aria-hidden="true"></div>
+    <div id="hover" role="status" hidden></div>
+    <p id="trouble" hidden></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
