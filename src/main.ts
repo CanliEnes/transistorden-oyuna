@@ -10,7 +10,7 @@ import { Computer } from "./core/computer.ts";
 import type { Program } from "./core/contract.ts";
 import { buildCpu } from "./core/cpu-netlist.ts";
 import { Engine } from "./engine.ts";
-import { Hud, element } from "./hud.ts";
+import { Hud, element, type Hint } from "./hud.ts";
 import { Input } from "./input.ts";
 import { compile } from "./lang/compile.ts";
 import { Speaker } from "./sound.ts";
@@ -19,12 +19,27 @@ import { ChipLayer } from "./view/chip-layer.ts";
 import { MachineLayer, SourceLayer } from "./view/code-layers.ts";
 import { DiveCamera } from "./view/dive-camera.ts";
 import { GameLayer } from "./view/game-layer.ts";
+import { Opening } from "./view/opening.ts";
 import { BLOCK_NAME, HEX, color } from "./view/palette.ts";
 import { PLANE, STOPS, ramp, speedAt, stopAt } from "./view/scale.ts";
 
-const PROGRAMS: Readonly<Record<string, { title: string; hint: string; source: string }>> = {
-  snake: { title: "Yılan", hint: "Yön tuşlarıyla oyna. Tekerleği ileri çevirince oyunun içine girersin.", source: snakeSource },
-  demo: { title: "Kural 30", hint: "Her satır, üstündeki satırdan tek bir kuralla doğar. Boşluk tuşu yeni bir satırla başlatır.", source: demoSource },
+const PROGRAMS: Readonly<Record<string, { title: string; hint: Hint; source: string }>> = {
+  snake: {
+    title: "Yılan",
+    hint: {
+      keys: "Yön tuşlarıyla oyna. Tekerleği ileri çevirince oyunun içine girersin.",
+      touch: "Parmağını kaydırarak oyna. İki parmağını açarak yakınlaşınca oyunun içine girersin.",
+    },
+    source: snakeSource,
+  },
+  demo: {
+    title: "Kural 30",
+    hint: {
+      keys: "Her satır, üstündeki satırdan tek bir kuralla doğar. Boşluk tuşu yeni bir satırla başlatır.",
+      touch: "Her satır, üstündeki satırdan tek bir kuralla doğar. Ekrana dokununca yeni bir satırla başlar.",
+    },
+    source: demoSource,
+  },
 };
 
 type Point = { x: number; y: number };
@@ -113,13 +128,20 @@ function start(): void {
   const favourite = busiestGate(netlist, engine.computer.program);
   const favouriteAt: Point = { x: chip.plan.gateX[favourite] + 0.5, y: chip.plan.gateY[favourite] + 0.44 };
 
+  // The opening: from one transistor out to the whole game
+  const showOpening = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const opening = new Opening(dive, showOpening);
+  dive.jump(showOpening ? STOPS[5].height : STOPS[0].height, showOpening ? favouriteAt : { x: 0, y: 0 });
+
   const hud = new Hud(engine, netlist, (height) => {
-    intro = false;
+    opening.end();
     dive.wantAside = false;
     showAside();
     dive.flyTo(height);
     stage.focus({ preventScroll: true });
   });
+  // The first guess is the main pointer of the device; after that, whatever the user really uses.
+  hud.setTouch(matchMedia("(pointer: coarse)").matches);
   hud.setProgram(PROGRAMS.snake.title, PROGRAMS.snake.hint, snakeSource);
 
   // Controls
@@ -133,14 +155,10 @@ function start(): void {
   };
   const showAside = (): void => asideButton.setAttribute("aria-pressed", String(dive.wantAside));
   const actions = {
-    touched(kind: "key" | "pointer" | "wheel"): void {
-      if (!intro) return;
-      intro = false;
-      // Someone who presses a game key wants to play; anyone else keeps the current view.
-      if (kind === "key") dive.flyTo(STOPS[0].height, 1.4);
-      else dive.stopFlight();
-    },
+    device: (touch: boolean): void => hud.setTouch(touch),
+    play: (): void => opening.hurry(),
     zoom(f: number, x: number, y: number): void {
+      opening.end();
       dive.zoom(f, x, y);
     },
     drag(dx: number, dy: number): void {
@@ -152,7 +170,7 @@ function start(): void {
     },
     playing: (): boolean => stopAt(dive.height).id === "game" && !dive.wantAside,
     stop(index: number): void {
-      intro = false;
+      opening.end();
       dive.wantAside = false;
       showAside();
       dive.flyTo(STOPS[index].height);
@@ -166,7 +184,7 @@ function start(): void {
       showPause();
     },
     aside(): void {
-      intro = false;
+      opening.end();
       dive.stopFlight();
       dive.wantAside = !dive.wantAside;
       showAside();
@@ -301,17 +319,6 @@ function start(): void {
     else hud.hover(null);
   };
 
-  // The opening: from one transistor out to the whole game. Any input ends it.
-  let intro = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let introTime = 0;
-  dive.jump(intro ? STOPS[5].height : STOPS[0].height, intro ? favouriteAt : { x: 0, y: 0 });
-  const updateIntro = (dt: number): void => {
-    if (!intro) return;
-    introTime += dt;
-    if (introTime > 1.6 && !dive.flying) dive.flyTo(STOPS[0].height, 8.5);
-    if (introTime > 10.2) intro = false;
-  };
-
   // Slow computers get fewer pixels first, then no glow.
   let slowFrames = 0;
   let measured = 0;
@@ -334,7 +341,7 @@ function start(): void {
     last = time;
     const dt = Math.min(seconds, 0.1);
     watchQuality(seconds);
-    updateIntro(dt);
+    opening.update(dt);
     dive.update(dt, focus, { x: chip.plan.width / 2 + 10, y: chip.plan.height / 2 + 10 });
 
     const natural = dive.aside > 0.5 ? 1e6 : speedAt(dive.height);
@@ -371,7 +378,7 @@ function start(): void {
     }
   });
   stage.focus({ preventScroll: true });
-  if (import.meta.env.DEV) Object.assign(window, { app: { dive, engine, renderer, chip, bloom, get ratio() { return ratio; }, endIntro: () => (intro = false) } });
+  if (import.meta.env.DEV) Object.assign(window, { app: { dive, engine, renderer, chip, bloom, get ratio() { return ratio; }, endIntro: () => opening.end() } });
 }
 
 function fail(error: unknown): void {

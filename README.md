@@ -49,7 +49,7 @@ Kapıları tek tek hesaplamak yavaş olurdu. `src/core/packed.ts` aynı türden 
 - Bozulmuş bir kapının karşılaştırmada yakalandığı da ayrıca sınanır.
 - Derleyici rastgele ifadelerle denenir.
 
-37 test yaklaşık 8 saniyede biter.
+45 test yaklaşık 8 saniyede biter.
 
 ## Sınırlar
 

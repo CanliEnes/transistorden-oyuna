@@ -3,8 +3,10 @@ const GAME_KEYS: Readonly<Record<string, number>> = {
 };
 
 export interface Actions {
-  /** Any sign of life from the user. */
-  touched(kind: "key" | "pointer" | "wheel"): void;
+  /** Tells whether the user is working with fingers or with keyboard and mouse. */
+  device(touch: boolean): void;
+  /** A game key, a click or a finger: a first sign that the user wants to play. */
+  play(): void;
   zoom(factor: number, x: number, y: number): void;
   drag(dx: number, dy: number): void;
   hover(at: { x: number; y: number } | null): void;
@@ -33,9 +35,10 @@ export class Input {
       const bit = GAME_KEYS[e.code];
       if (bit) {
         e.preventDefault();
+        actions.device(false);
         if (!e.repeat) this.tapped |= bit;
         this.held.add(e.code);
-        actions.touched("key");
+        actions.play();
         return;
       }
       if (/^[1-6]$/.test(e.key)) actions.stop(Number(e.key) - 1);
@@ -45,6 +48,7 @@ export class Input {
       else if (e.code === "KeyN") actions.step();
       else if (e.code === "KeyK") actions.aside();
       else return;
+      actions.device(false);
       e.preventDefault();
     });
     addEventListener("keyup", (e) => this.held.delete(e.code));
@@ -57,7 +61,7 @@ export class Input {
 
     stage.addEventListener("wheel", (e) => {
       e.preventDefault();
-      actions.touched("wheel");
+      actions.device(false);
       const pixels = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
       actions.zoom(Math.exp(Math.max(-240, Math.min(240, pixels)) * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY);
     }, { passive: false });
@@ -69,7 +73,9 @@ export class Input {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.swipe = this.pointers.size === 1 ? { x: e.clientX, y: e.clientY, moved: false } : null;
       this.pinch = this.spread();
-      actions.touched("pointer");
+      // A pen says nothing about what else is at hand.
+      if (e.pointerType !== "pen") actions.device(e.pointerType === "touch");
+      actions.play();
     });
     stage.addEventListener("pointermove", (e) => {
       const last = this.pointers.get(e.pointerId);

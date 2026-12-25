@@ -20,6 +20,18 @@ const el = (tag: string, text = "", className = ""): HTMLElement => {
   return e;
 };
 
+/** The same advice for keyboard and mouse, and for fingers. */
+export interface Hint {
+  readonly keys: string;
+  readonly touch: string;
+}
+
+const STAGE_LABEL: Hint = {
+  keys: "Oyun ve içindeki katmanlar. Yön tuşlarıyla oynanır, tekerlekle yakınlaşılır.",
+  touch: "Oyun ve içindeki katmanlar. Parmak kaydırarak oynanır, iki parmakla yakınlaşılır.",
+};
+const SHORTCUTS = { pause: "P", step: "N", aside: "K" } as const;
+
 export interface FrameInfo {
   readonly height: number;
   readonly rate: number;
@@ -43,7 +55,8 @@ export class Hud {
   private nowKey = "";
   private best = 0;
   private title = "Yılan";
-  private hint = "";
+  private hint: Hint = { keys: "", touch: "" };
+  private advice: keyof Hint = "keys";
   private lines: readonly string[] = [];
 
   constructor(engine: Engine, net: GroupedNetlist, fly: (height: number) => void) {
@@ -79,11 +92,21 @@ export class Hud {
     }
   }
 
-  setProgram(title: string, hint: string, source: string): void {
+  setProgram(title: string, hint: Hint, source: string): void {
     this.title = title;
     this.hint = hint;
     this.lines = source.split("\n");
     this.layer = this.nowKey = "";
+  }
+
+  /** Fingers get advice about fingers; keyboard and mouse keep their own. */
+  setTouch(touch: boolean): void {
+    const advice = touch ? "touch" : "keys";
+    if (advice === this.advice) return;
+    this.advice = advice;
+    element("stage").setAttribute("aria-label", STAGE_LABEL[advice]);
+    for (const [id, key] of Object.entries(SHORTCUTS)) element(id).title = touch ? "" : `Kısayol: ${key}`;
+    if (this.layer === "game") element("about").textContent = this.hint[advice];
   }
 
   /** 0 at the top of the ruler, 1 at the bottom. The first stop would otherwise hug its neighbour. */
@@ -99,7 +122,7 @@ export class Hud {
       this.layer = layer;
       document.body.dataset.layer = layer;
       element("layer").textContent = layer === "aside" ? "Bütün katmanlar" : layer === "game" ? this.title : stop.name;
-      element("about").textContent = layer === "game" ? this.hint : this.about[layer];
+      element("about").textContent = layer === "game" ? this.hint[this.advice] : this.about[layer];
       element("monitor").hidden = layer === "game" || layer === "aside";
     }
     if (stop.id !== this.marked) {
